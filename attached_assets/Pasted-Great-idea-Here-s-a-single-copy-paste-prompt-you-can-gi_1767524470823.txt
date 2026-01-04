@@ -1,0 +1,144 @@
+Great idea. Here’s a single, copy-paste prompt you can give to a Replit AI agent to bootstrap and engineer your JobBoard in Replit (based on your current stack and conventions). It’s explicit, testable, and includes acceptance criteria, so the agent can deliver something close to your current app with sensible improvements.
+
+Prompt to paste into Replit AI
+You are an expert Next.js engineer. Build a production-ready “JobBoard” web app in this Replit project with the following requirements. Follow the stack, features, and acceptance criteria precisely. Where something is unclear, make a sane choice and document it in COMMENTS.md in the root.
+
+Tech stack and conventions
+- Framework: Next.js 16 (App Router)
+- Language: TypeScript
+- Styling: Tailwind CSS v4
+- UI primitives: Radix UI + Headless components
+- Icons: lucide-react
+- State and forms: react-hook-form + zod
+- Data: Supabase (auth + Postgres)
+- Charts: Recharts
+- Toaster: sonner
+- Theming: next-themes (light/dark)
+- Lint: ESLint 9 with next config
+- Tests: Playwright for basic e2e smoke tests
+
+Core functionality
+- Public pages: Home (/), Jobs list (/jobs), Job detail (/jobs/[id]), Pricing (/pricing), Login (/login), Signup (/signup)
+- Employer-only: Dashboard (/dashboard), Applicants list (/dashboard/applicants/[jobId]), Post a job (/jobs/post)
+- Job list filters:
+  - search (text), location (text), type (multi: full-time, part-time, contract, internship), remote (boolean), hybrid (boolean)
+  - The CSR version should update URL with searchParams, shallow-route, and support infinite scroll via IntersectionObserver.
+  - Optionally implement SSR demo at /jobs-ssr that reads searchParams server-side (initial page only).
+- Job cards:
+  - Minimal: title (2-line clamp), company, location/remote/hybrid, posted time (“2 days ago”), optional salary summary (“Competitive”, “EGP range”), small badges for type/remote.
+  - No full requirements list on the card (move to detail page). If showing tags, only show top 1–2 with “+N more”.
+  - Must not overflow on mobile; clamp and truncate where needed.
+- Navbar:
+  - Desktop links: Find Jobs, Pricing; auth-aware buttons (Login/Signup or Dashboard/Logout).
+  - Mobile sheet menu (Radix Dialog). Include a DialogTitle (visually hidden is fine) to satisfy a11y; ensure focus trapping.
+- Hero (landing):
+  - Attractive but lightweight background (soft gradients + subtle blobs or radial overlay).
+  - Category chips linking to /jobs with searchParams (Frontend, Backend, Full-time, Contract, Remote).
+  - Viewport metadata: device-width, initialScale=1, maximumScale=1, viewportFit=cover.
+- Charts:
+  - Employer dashboard chart showing job type distribution using Recharts.
+  - Toggle between Pie and Bar views; show totals (n=) and tooltip with count + percent.
+- Accessibility:
+  - Provide alt on images/avatars; reasonable focus rings; ensure Dialog has a title; correct roles for nav and buttons.
+- Responsiveness:
+  - No horizontal scroll on mobile.
+  - Hero fills viewport on mobile (account for sticky navbar height).
+  - Cards and grids adapt: use md:grid-cols-2 and lg:grid-cols-3 where sensible.
+
+Environment and configuration
+- Supabase env:
+  - NEXT_PUBLIC_SUPABASE_URL
+  - NEXT_PUBLIC_SUPABASE_ANON_KEY
+  - Any server-side keys must only be used in server code (never shipped to client).
+- Tailwind v4 (no separate tailwind.config.js needed). Ensure index.css imports Tailwind and sets theme variables (OKLCH palette is fine).
+- ESLint and TypeScript configs to be production-ready.
+- next-themes properly configured (ThemeProvider + attribute="class").
+
+Data and models
+- Supabase jobs table minimum fields: id (uuid), title (text), company_name (text), location (text), location_type (enum: remote/hybrid/onsite), type (enum: full-time/part-time/contract/internship), created_at (timestamp), salary_min (int, optional), salary_max (int, optional), requirements (text[] in DB, used on details)
+- Supabase profiles with avatar_url, full_name; used in applicants list.
+
+UI details to match
+- JobCard:
+  - Header stacks on small screens; badges wrap and don’t overflow.
+  - Title is classed to break words and line-clamp 2.
+  - Company name simple text.
+  - Quick info row (icon + text): location/remote/hybrid, time since posted, salary summary.
+  - Card should not allow visual overflow (overflow-hidden).
+- Hero section:
+  - Subtle decorative background: two blurred blobs and a faint radial gradient overlay behind content.
+  - CTAs: Browse Jobs, Post a Job (use Button components).
+  - Category chips below CTAs (Buttons linking to common filters).
+- Navbar mobile sheet must include a title (even sr-only) to satisfy Radix Dialog accessibility.
+
+Developer UX and quality
+- Scripts:
+  - dev: next dev
+  - build: next build
+  - start: next start
+  - lint: eslint
+  - test:e2e: playwright test
+- Testing (Playwright):
+  - tests/playwright/playwright.config.ts
+  - tests/playwright/e2e/home.spec.ts
+  - Home test: go to home, assert hero heading visible, assert no console errors.
+  - Optional: test that navbar mobile menu opens and closes; /jobs loads without console errors.
+- Lint rules:
+  - Avoid setState synchronously within effects; useCallbacks to stabilize functions used in effect deps.
+  - Prefer useWatch over watch from react-hook-form when React Compiler is enabled or to avoid incompatible-library warnings.
+- Types:
+  - Recharts tooltip formatters accept possibly undefined values; handle undefined with nullish coalescing.
+  - AvatarImage src should normalize null to undefined and include alt text.
+
+Nice-to-have polish
+- Dark mode support via next-themes; theme toggle in navbar.
+- Safe-area padding for iOS notch (optional).
+- Sitemap/robots for SEO (optional for this build).
+- Add favicon and OG metadata.
+
+Acceptance criteria
+- Build (next build) succeeds with no errors; lint passes with no errors; warnings allowed only if intentional and documented (e.g., comments in code or COMMENTS.md).
+- App pages:
+  - / renders with hero, category chips, and polished background; hero fills mobile viewport.
+  - /jobs renders a client-side filterable list (CSR) that updates URL searchParams and supports infinite scroll; layout responsive with no horizontal scroll; JobCard titles clamp; badges don’t overflow.
+  - /jobs/[id] renders full job details including requirements.
+  - /login and /signup work with Supabase auth (email/password).
+  - /dashboard accessible only for employers; shows a JobDistributionChart with toggle (Pie/Bar), tooltips showing “count (percent%)”, and title with total n.
+  - /dashboard/applicants/[jobId] shows applicant avatars (avatar_url null-safe) and names.
+  - /jobs/post allows posting a job with react-hook-form + zod; disable Magic Generate button unless title/description present; uses useWatch for fields watched.
+- Navbar:
+  - Desktop shows links and auth actions appropriately.
+  - Mobile uses Radix Sheet with DialogTitle (can be sr-only) and proper focus management.
+- No mobile overflow: Cards, badges, and title clamping prevent layout breakage.
+- Tests:
+  - Provided Playwright tests pass locally against npm start (or deployed URL env).
+- Documentation:
+  - Include COMMENTS.md with any deviations or important notes.
+  - Include a brief README with setup steps and environment variable guidance.
+
+Commands to run and verify
+- npm install
+- npx playwright install
+- npm run dev (development)
+- npm run build && npm start (production)
+- npm run lint
+- npm run test:e2e
+
+Notes to the agent
+- If Supabase credentials are missing, stub data loaders with mock data and place notes in COMMENTS.md on what to swap when envs are provided.
+- Prefer server-side-only usage of any sensitive keys (if any).
+- Where types are uncertain, define a small types/app.ts based on the described schema.
+
+Deliverables
+- Working Next.js app with the above routes and features
+- Minimal Playwright tests and configs
+- Production-ready lint/build
+- README and COMMENTS.md
+- If SSR demo is included, add /jobs-ssr and mention it in README
+
+End of prompt.
+
+Would you like me to:
+- Open a PR with all the changes we’ve made so far to your repo?
+- Generate a shorter “elevator pitch” version of the prompt for non-technical clients?
+- Draft a checklist you can use to evaluate the Replit Agent’s output against the acceptance criteria?
